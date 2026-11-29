@@ -1,0 +1,98 @@
+name: Build
+
+on:
+  push:
+    branches: [master]
+    paths-ignore: ['**.md', LICENSE]
+  pull_request:
+    paths-ignore: ['**.md', LICENSE]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: jellyfin-tizen
+          # npm runs third-party install scripts in this job: no token for them
+          persist-credentials: false
+
+      - name: Read Jellyfin Web version
+        id: web
+        run: echo "ref=$(tr -d '[:space:]' < jellyfin-tizen/.jellyfin-web-version)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v7
+        with:
+          repository: jellyfin/jellyfin-web
+          ref: ${{ steps.web.outputs.ref }}
+          path: jellyfin-web
+          persist-credentials: false
+
+      # Jellyfin Web build options (jellyfin-web.build.json): browserslist for the oldest supported TV
+      # browser (Tizen 7 = Chromium 94) and the TV system fonts instead of bundled ones
+      - name: Jellyfin Web cache key
+        id: web-key
+        run: |
+          sha=$(git -C jellyfin-web rev-parse HEAD)
+          node=$(tr -d '[:space:]' < jellyfin-tizen/.node-version)
+          options=$(sha256sum jellyfin-tizen/jellyfin-web.build.json | cut -c1-12)
+          echo "key=jellyfin-web-dist-$sha-node$node-$options" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@v6
+        id: web-cache
+        with:
+          path: jellyfin-web/dist
+          key: ${{ steps.web-key.outputs.key }}
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: jellyfin-tizen/.node-version
+          cache: ${{ steps.web-cache.outputs.cache-hit != 'true' && 'npm' || '' }}
+          cache-dependency-path: jellyfin-web/package-lock.json
+
+      - name: Build Jellyfin Web
+        if: steps.web-cache.outputs.cache-hit != 'true'
+        working-directory: jellyfin-web
+        run: |
+          options=../jellyfin-tizen/jellyfin-web.build.json
+          BROWSERSLIST=$(jq -er '.browserslist' "$options")
+          export BROWSERSLIST
+          if [ "$(jq -r '.useSystemFonts' "$options")" = "true" ]; then export USE_SYSTEM_FONTS=1; fi
+          npm ci --no-audit
+          npm run build:production
+
+      - name: Build and test Jellyfin Tizen
+        working-directory: jellyfin-tizen
+        run: |
+          # Its dev dependencies need no install script
+          npm ci --no-audit --ignore-scripts
+          JELLYFIN_WEB_DIR=../jellyfin-web/dist npm run build
+          npm run typecheck
+          npm run test:coverage
+
+      - name: Check app version
+        working-directory: jellyfin-tizen
+        run: |
+          pkg=$(node -p "require('./package.json').version")
+          xml=$(grep -o '<widget [^>]*version="[^"]*"' config.xml | sed -E 's/.*version="([^"]*)"/\1/')
+          [ "$pkg" = "$xml" ] || { echo "::error::config.xml version ($xml) differs from package.json ($pkg). Run: npm run version:set -- $pkg"; exit 1; }
+
+      # The app files to package and sign with Tizen Studio (tizen package -t wgt)
+      - name: Stage the app files
+        working-directory: jellyfin-tizen
+        run: |
+          node scripts/stage.ts ../app
+          rm ../app/.staged
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: jellyfin-tizen-app
+          path: app

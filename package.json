@@ -7,17 +7,23 @@
     "url": "git+https://github.com/jellyfin/jellyfin-tizen.git"
   },
   "scripts": {
-    "build": "gulp",
-    "postinstall": "gulp"
+    "build": "node --env-file-if-exists=.env scripts/build.ts",
+    "adapter": "node -e \"require('node:fs').rmSync('.adapter',{recursive:true,force:true})\" && tsc -p tsconfig.json && node scripts/adapter.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p scripts/tsconfig.json",
+    "test": "npm run adapter && node --test \"test/**/*.test.ts\"",
+    "test:coverage": "npm run adapter && node --test --experimental-test-coverage --test-coverage-include=www/tizen.js --test-coverage-lines=95 --test-coverage-branches=90 --test-coverage-functions=90 \"test/**/*.test.ts\"",
+    "test:mutation": "npm run adapter && node scripts/mutation.ts",
+    "stage": "node scripts/stage.ts",
+    "deploy": "node --env-file-if-exists=.env scripts/deploy.ts",
+    "version:set": "node scripts/set-version.ts"
   },
   "devDependencies": {
-    "@babel/preset-env": "7.25.7",
-    "@babel/register": "7.25.7",
-    "del": "8.0.0",
-    "gulp": "5.0.0",
-    "gulp-dom": "1.0.0",
-    "gulp-if": "3.0.0",
-    "gulp-scan": "0.1.4"
+    "@types/node": "24.19.4",
+    "linkedom": "0.18.15",
+    "typescript": "7.0.2"
   },
-  "type": "module"
+  "type": "module",
+  "engines": {
+    "node": ">=24.0.0"
+  }
 }
