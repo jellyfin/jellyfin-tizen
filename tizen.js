@@ -160,7 +160,10 @@
 
         getPlugins: function () {
             postMessage('getPlugins');
-            return [];
+            // "halfzoom" is a window-global web plugin (see halfzoom.js, injected by
+            // the gulp build). pluginManager.loadPlugin instantiates window.halfzoom()
+            // and passes the DI bundle. Adds the "Half Zoom" aspect-ratio option.
+            return ['halfzoom'];
         },
 
         openUrl: function (url, target) {

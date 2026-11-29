@@ -113,6 +113,14 @@ function modifyIndex() {
             tizen.setAttribute('defer', '');
             injectTarget.insertBefore(tizen, apploader);
 
+            // inject halfzoom.js (window-global web plugin: "Half Zoom" aspect ratio)
+            // Must run before the main bundle so window.halfzoom exists when
+            // pluginManager.loadPlugin() resolves the "halfzoom" plugin spec.
+            const halfzoom = this.createElement('script');
+            halfzoom.setAttribute('src', '../halfzoom.js');
+            halfzoom.setAttribute('defer', '');
+            injectTarget.insertBefore(halfzoom, tizen);
+
             return this;
         }))
         .pipe(gulp.dest(paths.index.dest))
