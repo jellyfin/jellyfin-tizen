@@ -59,10 +59,8 @@ function discover(timeoutMs, callback) {
     });
 
     socket.on('listening', function () {
-        var message = new Buffer(DISCOVERY_MESSAGE);
-
         socket.setBroadcast(true);
-        socket.send(message, 0, message.length, DISCOVERY_PORT, DISCOVERY_ADDRESS);
+        socket.send(DISCOVERY_MESSAGE, 0, DISCOVERY_MESSAGE.length, DISCOVERY_PORT, DISCOVERY_ADDRESS);
 
         timer = setTimeout(finish, timeoutMs);
     });
