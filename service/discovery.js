@@ -5,6 +5,11 @@ var dgram = require('dgram');
 var DISCOVERY_PORT = 7359;
 var DISCOVERY_ADDRESS = '255.255.255.255';
 var DISCOVERY_MESSAGE = 'Who is JellyfinServer?';
+var DEFAULT_TIMEOUT = 1000;
+
+var MESSAGE_PORT = 'JELLYFIN_DISCOVERY';
+
+var pending = 0;
 
 function parseServer(message) {
     try {
@@ -68,4 +73,57 @@ function discover(timeoutMs, callback) {
     socket.bind();
 }
 
-module.exports.discover = discover;
+function getRequestData() {
+    var data = {};
+    var request = tizen.application.getCurrentApplication().getRequestedAppControl();
+
+    if (request) {
+        var items = request.appControl.data;
+
+        for (var i = 0; i < items.length; i++) {
+            data[items[i].key] = items[i].value[0];
+        }
+    }
+
+    return data;
+}
+
+function sendServers(appId, servers) {
+    try {
+        var port = tizen.messageport.requestRemoteMessagePort(appId, MESSAGE_PORT);
+        port.sendMessage([{ key: 'servers', value: JSON.stringify(servers) }]);
+    } catch (e) {
+        console.log('Failed to send discovered servers', e.message);
+    }
+}
+
+function exitWhenIdle() {
+    if (!pending) {
+        tizen.application.getCurrentApplication().exit();
+    }
+}
+
+module.exports.onStart = function () {
+    console.log('Discovery service started');
+};
+
+module.exports.onRequest = function () {
+    var data = getRequestData();
+
+    if (!data.appId) {
+        exitWhenIdle();
+        return;
+    }
+
+    pending++;
+
+    discover(parseInt(data.timeout, 10) || DEFAULT_TIMEOUT, function (servers) {
+        sendServers(data.appId, servers);
+        pending--;
+        exitWhenIdle();
+    });
+};
+
+module.exports.onExit = function () {
+    console.log('Discovery service exited');
+};
