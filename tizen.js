@@ -104,13 +104,31 @@
     }
 
     function parseServers(data) {
-        for (var i = 0; i < data.length; i++) {
-            if (data[i].key === 'servers') {
-                return JSON.parse(data[i].value);
+        try {
+            for (var i = 0; i < data.length; i++) {
+                if (data[i].key === 'servers') {
+                    return JSON.parse(data[i].value);
+                }
             }
+        } catch (e) {
+            console.error('Failed to read discovered servers', e.message);
         }
 
         return [];
+    }
+
+    function launchDiscoveryService(timeoutMs, onError) {
+        var appInfo = tizen.application.getCurrentApplication().appInfo;
+
+        tizen.application.launchAppControl(
+            new tizen.ApplicationControl(DiscoveryOperation, null, null, null, [
+                new tizen.ApplicationControlData('appId', [appInfo.id]),
+                new tizen.ApplicationControlData('timeout', [String(timeoutMs)])
+            ]),
+            appInfo.packageId + '.Discovery',
+            null,
+            onError
+        );
     }
 
     function findServers(timeoutMs) {
@@ -122,9 +140,8 @@
             return Promise.resolve([]);
         }
 
-        discovery = new Promise(function (resolve) {
-            var appInfo = tizen.application.getCurrentApplication().appInfo;
-            var port = tizen.messageport.requestLocalMessagePort(DiscoveryPort);
+        var scan = new Promise(function (resolve) {
+            var port;
             var listener;
             var timer;
             var finished = false;
@@ -136,35 +153,42 @@
 
                 finished = true;
                 clearTimeout(timer);
-                port.removeMessagePortListener(listener);
-                discovery = null;
+
+                if (listener !== undefined) {
+                    port.removeMessagePortListener(listener);
+                }
+
                 resolve(servers);
             }
 
-            listener = port.addMessagePortListener(function (data) {
-                finish(parseServers(data));
-            });
-
-            tizen.application.launchAppControl(
-                new tizen.ApplicationControl(DiscoveryOperation, null, null, null, [
-                    new tizen.ApplicationControlData('appId', [appInfo.id]),
-                    new tizen.ApplicationControlData('timeout', [String(timeoutMs)])
-                ]),
-                appInfo.packageId + '.Discovery',
-                null,
-                function (e) {
-                    console.error('Failed to launch discovery service', e.message);
-                    finish([]);
-                }
-            );
-
-            timer = setTimeout(function () {
-                console.warn('Discovery service did not answer');
+            function fail(e) {
+                console.error('Failed to launch discovery service', e.message);
                 finish([]);
-            }, timeoutMs + DiscoveryStartTimeout);
+            }
+
+            try {
+                port = tizen.messageport.requestLocalMessagePort(DiscoveryPort);
+                listener = port.addMessagePortListener(function (data) {
+                    finish(parseServers(data));
+                });
+
+                launchDiscoveryService(timeoutMs, fail);
+
+                timer = setTimeout(function () {
+                    console.warn('Discovery service did not answer');
+                    finish([]);
+                }, timeoutMs + DiscoveryStartTimeout);
+            } catch (e) {
+                fail(e);
+            }
         });
 
-        return discovery;
+        discovery = scan;
+        scan.then(function () {
+            discovery = null;
+        });
+
+        return scan;
     }
 
     window.NativeShell = {
