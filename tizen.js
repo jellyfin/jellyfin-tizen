@@ -82,6 +82,8 @@
 
     var DiscoveryPort = 'JELLYFIN_DISCOVERY';
     var DiscoveryOperation = 'http://tizen.org/appcontrol/operation/service';
+    // Time given to the service to start, on top of the scan itself
+    var DiscoveryStartTimeout = 3000;
 
     var discovery;
 
@@ -124,8 +126,16 @@
             var appInfo = tizen.application.getCurrentApplication().appInfo;
             var port = tizen.messageport.requestLocalMessagePort(DiscoveryPort);
             var listener;
+            var timer;
+            var finished = false;
 
             function finish(servers) {
+                if (finished) {
+                    return;
+                }
+
+                finished = true;
+                clearTimeout(timer);
                 port.removeMessagePortListener(listener);
                 discovery = null;
                 resolve(servers);
@@ -147,6 +157,11 @@
                     finish([]);
                 }
             );
+
+            timer = setTimeout(function () {
+                console.warn('Discovery service did not answer');
+                finish([]);
+            }, timeoutMs + DiscoveryStartTimeout);
         });
 
         return discovery;
