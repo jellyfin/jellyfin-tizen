@@ -80,6 +80,58 @@
         console.log.apply(console, arguments);
     }
 
+    var DiscoveryPort = 'JELLYFIN_DISCOVERY';
+    var DiscoveryOperation = 'http://tizen.org/appcontrol/operation/service';
+
+    var discovery;
+
+    function parseServers(data) {
+        for (var i = 0; i < data.length; i++) {
+            if (data[i].key === 'servers') {
+                return JSON.parse(data[i].value);
+            }
+        }
+
+        return [];
+    }
+
+    function findServers(timeoutMs) {
+        if (discovery) {
+            return discovery;
+        }
+
+        discovery = new Promise(function (resolve) {
+            var appInfo = tizen.application.getCurrentApplication().appInfo;
+            var port = tizen.messageport.requestLocalMessagePort(DiscoveryPort);
+            var listener;
+
+            function finish(servers) {
+                port.removeMessagePortListener(listener);
+                discovery = null;
+                resolve(servers);
+            }
+
+            listener = port.addMessagePortListener(function (data) {
+                finish(parseServers(data));
+            });
+
+            tizen.application.launchAppControl(
+                new tizen.ApplicationControl(DiscoveryOperation, null, null, null, [
+                    new tizen.ApplicationControlData('appId', [appInfo.id]),
+                    new tizen.ApplicationControlData('timeout', [String(timeoutMs)])
+                ]),
+                appInfo.packageId + '.Discovery',
+                null,
+                function (e) {
+                    console.error('Failed to launch discovery service', e.message);
+                    finish([]);
+                }
+            );
+        });
+
+        return discovery;
+    }
+
     window.NativeShell = {
         AppHost: {
             init: function () {
@@ -156,6 +208,11 @@
 
         disableFullscreen: function () {
             postMessage('disableFullscreen');
+        },
+
+        findServers: function (timeoutMs) {
+            postMessage('findServers', { timeoutMs: timeoutMs });
+            return findServers(timeoutMs);
         },
 
         getPlugins: function () {
