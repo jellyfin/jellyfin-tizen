@@ -85,6 +85,22 @@
 
     var discovery;
 
+    function getTizenVersion() {
+        return parseFloat(tizen.systeminfo.getCapability('http://tizen.org/feature/platform.version'));
+    }
+
+    // Launching a service on a TV that cannot run one breaks the application.
+    // Tizen 3 needs a partner certificate for services.
+    function isDiscoverySupported() {
+        try {
+            return !!tizen.messageport
+                && getTizenVersion() > 3
+                && tizen.systeminfo.getCapability('http://tizen.org/feature/web.service');
+        } catch (e) {
+            return false;
+        }
+    }
+
     function parseServers(data) {
         for (var i = 0; i < data.length; i++) {
             if (data[i].key === 'servers') {
@@ -98,6 +114,10 @@
     function findServers(timeoutMs) {
         if (discovery) {
             return discovery;
+        }
+
+        if (!isDiscoverySupported()) {
+            return Promise.resolve([]);
         }
 
         discovery = new Promise(function (resolve) {
