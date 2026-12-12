@@ -1,5 +1,4 @@
 *.wgt
-www
 .*
 dist
 node_modules

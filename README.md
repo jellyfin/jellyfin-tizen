@@ -60,19 +60,18 @@ npm ci --no-audit
 JELLYFIN_WEB_DIR=../jellyfin-web/dist npm run build
 ```
 
-> You should get `jellyfin-tizen/www/` directory.
+> You should get `jellyfin-tizen/dist/` directory.
 
 > The `JELLYFIN_WEB_DIR` environment variable can be used to override the location of `jellyfin-web`.
 
-If any changes are made to `jellyfin-web/dist/`, the `jellyfin-tizen/www/` directory will need to be rebuilt using the command above.
+If any changes are made to `jellyfin-web/dist/`, the `jellyfin-tizen/dist/` directory will need to be rebuilt using the command above.
 
 ### Build WGT
 
 > Make sure you select the appropriate Certificate Profile in Tizen Certificate Manager. This determines which devices you can install the widget on.
 
 ```sh
-tizen build-web -e ".*" -e gulpfile.babel.js -e README.md -e "node_modules/*" -e "package*.json" -e "yarn.lock"
-tizen package -t wgt -o . -- .buildResult
+tizen package -t wgt -o . -- dist
 ```
 
 > You should get `Jellyfin.wgt`.
