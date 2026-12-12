@@ -53,7 +53,9 @@ async function modifyIndex(html: string) {
 
 export default defineConfig({
     build: {
+        emptyOutDir: true,
         minify: false,
+        outDir: normalizePath(path.resolve(import.meta.dirname, 'dist')),
         rollupOptions: {
             output: {
                 entryFileNames: '[name].js',
@@ -96,5 +98,6 @@ export default defineConfig({
                 }
             ]
         })
-    ]
+    ],
+    root: 'src'
 });
