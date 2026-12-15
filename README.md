@@ -56,7 +56,8 @@ If any changes are made to `jellyfin-web/`, the `jellyfin-web/dist/` directory w
 
 ```sh
 cd jellyfin-tizen
-JELLYFIN_WEB_DIR=../jellyfin-web/dist npm ci --no-audit
+npm ci --no-audit
+JELLYFIN_WEB_DIR=../jellyfin-web/dist npm run build
 ```
 
 > You should get `jellyfin-tizen/www/` directory.
