@@ -71,7 +71,7 @@ If any changes are made to `jellyfin-web/dist/`, the `jellyfin-tizen/dist/` dire
 > Make sure you select the appropriate Certificate Profile in Tizen Certificate Manager. This determines which devices you can install the widget on.
 
 ```sh
-tizen package -t wgt -o . -- dist
+npm run package
 ```
 
 > You should get `Jellyfin.wgt`.

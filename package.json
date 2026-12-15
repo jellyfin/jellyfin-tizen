@@ -7,7 +7,8 @@
     "url": "git+https://github.com/jellyfin/jellyfin-tizen.git"
   },
   "scripts": {
-    "build": "vite build"
+    "build": "vite build",
+    "package": "tizen package -t wgt -o . -- dist"
   },
   "devDependencies": {
     "@babel/preset-env": "7.25.7",
