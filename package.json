@@ -16,8 +16,7 @@
     "del": "8.0.0",
     "gulp": "5.0.0",
     "gulp-dom": "1.0.0",
-    "gulp-if": "3.0.0",
-    "gulp-scan": "0.1.4"
+    "gulp-if": "3.0.0"
   },
   "type": "module"
 }

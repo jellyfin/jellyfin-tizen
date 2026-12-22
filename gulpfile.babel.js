@@ -4,14 +4,11 @@ import gulpif from 'gulp-if';
 import { deleteAsync as del } from 'del';
 import dom from 'gulp-dom';
 import path from 'path';
-import scan from 'gulp-scan';
 
 // Allow overriding of jellyfin-web directory
 let WEB_DIR = process.env.JELLYFIN_WEB_DIR || 'node_modules/jellyfin-web/dist';
 WEB_DIR = path.resolve(WEB_DIR);
 console.info('Using jellyfin-web from', WEB_DIR);
-
-const DISCARD_UNUSED_FONTS = !!process.env.DISCARD_UNUSED_FONTS;
 
 const paths = {
     assets: {
@@ -32,27 +29,6 @@ function clean() {
     return del([
         'www'
     ]);
-}
-
-// Search for used fonts and add them to assets
-function searchFonts() {
-    if (!DISCARD_UNUSED_FONTS) return Promise.resolve('skipped');
-
-    const assets = paths.assets.src;
-
-    assets.push('!' + WEB_DIR + '/*.woff2');
-
-    return gulp.src(WEB_DIR + '/main*.js')
-        .pipe(scan({
-            term: /[a-z0-9._-]*\.woff2/gi,
-            fn: function (match) {
-                const font = WEB_DIR + '/' + match;
-                if (!assets.includes(font) && fs.existsSync(font)) {
-                    console.debug(`Found font ${match}`);
-                    assets.push(font);
-                }
-            }
-        }));
 }
 
 // Copy unmodified assets
@@ -121,7 +97,6 @@ function modifyIndex() {
 // Default build task
 const build = gulp.series(
     clean,
-    searchFonts,
     gulp.parallel(copy, modifyIndex)
 );
 
