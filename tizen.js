@@ -93,11 +93,11 @@
 
     // Launching a service on a TV that cannot run one breaks the application.
     // Tizen 3 needs a partner certificate for services.
+    // The web.service capability is no use here, a Tizen 8 TV that runs the service reports it as false.
     function isDiscoverySupported() {
         try {
             return !!tizen.messageport
-                && getTizenVersion() > 3
-                && tizen.systeminfo.getCapability('http://tizen.org/feature/web.service');
+                && getTizenVersion() > 3;
         } catch (e) {
             return false;
         }
