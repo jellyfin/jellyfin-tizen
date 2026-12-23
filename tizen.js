@@ -84,6 +84,8 @@
     var DiscoveryOperation = 'http://tizen.org/appcontrol/operation/service';
     // Time given to the service to start, on top of the scan itself
     var DiscoveryStartTimeout = 10000;
+    // How long the scan started with the application listens for answers, the same as the web client asks for
+    var StartupScanTimeout = 1000;
 
     var discovery;
 
@@ -191,6 +193,10 @@
         return scan;
     }
 
+    // The web client holds its first screen back until its first scan is over.
+    // Starting that scan here lets it run while the web client is still loading.
+    var startupScan = findServers(StartupScanTimeout);
+
     window.NativeShell = {
         AppHost: {
             init: function () {
@@ -271,7 +277,11 @@
 
         findServers: function (timeoutMs) {
             postMessage('findServers', { timeoutMs: timeoutMs });
-            return findServers(timeoutMs);
+
+            var scan = startupScan || findServers(timeoutMs);
+            startupScan = null;
+
+            return scan;
         },
 
         getPlugins: function () {
