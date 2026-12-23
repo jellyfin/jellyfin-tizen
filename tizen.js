@@ -83,7 +83,7 @@
     var DiscoveryPort = 'JELLYFIN_DISCOVERY';
     var DiscoveryOperation = 'http://tizen.org/appcontrol/operation/service';
     // Time given to the service to start, on top of the scan itself
-    var DiscoveryStartTimeout = 3000;
+    var DiscoveryStartTimeout = 10000;
 
     var discovery;
 
