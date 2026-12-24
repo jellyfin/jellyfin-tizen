@@ -7,17 +7,14 @@
     "url": "git+https://github.com/jellyfin/jellyfin-tizen.git"
   },
   "scripts": {
-    "build": "gulp",
-    "postinstall": "gulp"
+    "build": "vite build",
+    "package": "tizen package -t wgt -o . -- dist"
   },
   "devDependencies": {
     "@babel/preset-env": "7.25.7",
-    "@babel/register": "7.25.7",
-    "del": "8.0.0",
-    "gulp": "5.0.0",
-    "gulp-dom": "1.0.0",
-    "gulp-if": "3.0.0",
-    "gulp-scan": "0.1.4"
+    "linkedom": "0.18.15",
+    "vite": "8.4.4",
+    "vite-plugin-static-copy": "4.1.1"
   },
   "type": "module"
 }
