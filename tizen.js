@@ -80,6 +80,123 @@
         console.log.apply(console, arguments);
     }
 
+    var DiscoveryPort = 'JELLYFIN_DISCOVERY';
+    var DiscoveryOperation = 'http://tizen.org/appcontrol/operation/service';
+    // Time given to the service to start, on top of the scan itself
+    var DiscoveryStartTimeout = 10000;
+    // How long the scan started with the application listens for answers, the same as the web client asks for
+    var StartupScanTimeout = 1000;
+
+    var discovery;
+
+    function getTizenVersion() {
+        return parseFloat(tizen.systeminfo.getCapability('http://tizen.org/feature/platform.version'));
+    }
+
+    // Launching a service on a TV that cannot run one breaks the application.
+    // Tizen 3 needs a partner certificate for services.
+    // The web.service capability is no use here, a Tizen 8 TV that runs the service reports it as false.
+    function isDiscoverySupported() {
+        try {
+            return !!tizen.messageport
+                && getTizenVersion() > 3;
+        } catch (e) {
+            return false;
+        }
+    }
+
+    function parseServers(data) {
+        try {
+            for (var i = 0; i < data.length; i++) {
+                if (data[i].key === 'servers') {
+                    return JSON.parse(data[i].value);
+                }
+            }
+        } catch (e) {
+            console.error('Failed to read discovered servers', e.message);
+        }
+
+        return [];
+    }
+
+    function launchDiscoveryService(timeoutMs, onError) {
+        var appInfo = tizen.application.getCurrentApplication().appInfo;
+
+        tizen.application.launchAppControl(
+            new tizen.ApplicationControl(DiscoveryOperation, null, null, null, [
+                new tizen.ApplicationControlData('appId', [appInfo.id]),
+                new tizen.ApplicationControlData('timeout', [String(timeoutMs)])
+            ]),
+            appInfo.packageId + '.Discovery',
+            null,
+            onError
+        );
+    }
+
+    function findServers(timeoutMs) {
+        if (discovery) {
+            return discovery;
+        }
+
+        if (!isDiscoverySupported()) {
+            return Promise.resolve([]);
+        }
+
+        var scan = new Promise(function (resolve) {
+            var port;
+            var listener;
+            var timer;
+            var finished = false;
+
+            function finish(servers) {
+                if (finished) {
+                    return;
+                }
+
+                finished = true;
+                clearTimeout(timer);
+
+                if (listener !== undefined) {
+                    port.removeMessagePortListener(listener);
+                }
+
+                resolve(servers);
+            }
+
+            function fail(e) {
+                console.error('Failed to launch discovery service', e.message);
+                finish([]);
+            }
+
+            try {
+                port = tizen.messageport.requestLocalMessagePort(DiscoveryPort);
+                listener = port.addMessagePortListener(function (data) {
+                    finish(parseServers(data));
+                });
+
+                launchDiscoveryService(timeoutMs, fail);
+
+                timer = setTimeout(function () {
+                    console.warn('Discovery service did not answer');
+                    finish([]);
+                }, timeoutMs + DiscoveryStartTimeout);
+            } catch (e) {
+                fail(e);
+            }
+        });
+
+        discovery = scan;
+        scan.then(function () {
+            discovery = null;
+        });
+
+        return scan;
+    }
+
+    // The web client holds its first screen back until its first scan is over.
+    // Starting that scan here lets it run while the web client is still loading.
+    var startupScan = findServers(StartupScanTimeout);
+
     window.NativeShell = {
         AppHost: {
             init: function () {
@@ -156,6 +273,15 @@
 
         disableFullscreen: function () {
             postMessage('disableFullscreen');
+        },
+
+        findServers: function (timeoutMs) {
+            postMessage('findServers', { timeoutMs: timeoutMs });
+
+            var scan = startupScan || findServers(timeoutMs);
+            startupScan = null;
+
+            return scan;
         },
 
         getPlugins: function () {
