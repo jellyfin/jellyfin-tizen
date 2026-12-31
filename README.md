@@ -81,7 +81,7 @@ tizen package -t wgt -o . -- .buildResult
 
 #### Debug build
 
-To tell your own build apart from the Jellyfin app from the store, give it the name `Jellyfin Debug` and a red and yellow icon. Run `npx gulp debug` between the two commands above:
+To tell your own build apart from the Jellyfin app from the store, give it the name `Jellyfin Debug` and a red and yellow icon and logo. Run `npx gulp debug` between the two commands above:
 
 ```sh
 tizen build-web -e ".*" -e gulpfile.babel.js -e README.md -e "debug/*" -e "node_modules/*" -e "package*.json" -e "yarn.lock"
