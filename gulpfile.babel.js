@@ -122,7 +122,7 @@ function modifyIndex() {
 async function dev() {
     const config = await fs.promises.readFile('.buildResult/config.xml', 'utf8');
 
-    await fs.promises.writeFile('.buildResult/config.xml', config.replace('<name>Jellyfin</name>', '<name>Jellyfin Dev</name>'));
+    await fs.promises.writeFile('.buildResult/config.xml', config.replace('<name>Jellyfin</name>', '<name>Jellyfin Debug</name>'));
     await fs.promises.copyFile('icon-dev.png', '.buildResult/icon.png');
 }
 
