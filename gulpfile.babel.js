@@ -123,7 +123,7 @@ async function debug() {
     const config = await fs.promises.readFile('.buildResult/config.xml', 'utf8');
 
     await fs.promises.writeFile('.buildResult/config.xml', config.replace('<name>Jellyfin</name>', '<name>Jellyfin Debug</name>'));
-    await fs.promises.copyFile('icon-debug.png', '.buildResult/icon.png');
+    await fs.promises.copyFile('debug/icon.png', '.buildResult/icon.png');
 }
 
 // Default build task
