@@ -119,11 +119,11 @@ function modifyIndex() {
 }
 
 // Give the packaged app its own name and icon, so it can be told apart from a release build
-async function dev() {
+async function debug() {
     const config = await fs.promises.readFile('.buildResult/config.xml', 'utf8');
 
     await fs.promises.writeFile('.buildResult/config.xml', config.replace('<name>Jellyfin</name>', '<name>Jellyfin Debug</name>'));
-    await fs.promises.copyFile('icon-dev.png', '.buildResult/icon.png');
+    await fs.promises.copyFile('icon-debug.png', '.buildResult/icon.png');
 }
 
 // Default build task
@@ -137,7 +137,7 @@ const build = gulp.series(
 export {
     clean,
     copy,
-    dev,
+    debug,
     modifyIndex
 };
 // Export default task

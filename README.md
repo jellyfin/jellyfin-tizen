@@ -73,19 +73,19 @@ If any changes are made to `jellyfin-web/dist/`, the `jellyfin-tizen/www/` direc
 > Make sure you select the appropriate Certificate Profile in Tizen Certificate Manager. This determines which devices you can install the widget on.
 
 ```sh
-tizen build-web -e ".*" -e gulpfile.babel.js -e README.md -e icon-dev.png -e "node_modules/*" -e "package*.json" -e "yarn.lock"
+tizen build-web -e ".*" -e gulpfile.babel.js -e README.md -e icon-debug.png -e "node_modules/*" -e "package*.json" -e "yarn.lock"
 tizen package -t wgt -o . -- .buildResult
 ```
 
 > You should get `Jellyfin.wgt`.
 
-#### Dev build
+#### Debug build
 
-To tell your own build apart from the Jellyfin app from the store, give it the name `Jellyfin Debug` and a red and yellow icon. Run `npx gulp dev` between the two commands above:
+To tell your own build apart from the Jellyfin app from the store, give it the name `Jellyfin Debug` and a red and yellow icon. Run `npx gulp debug` between the two commands above:
 
 ```sh
-tizen build-web -e ".*" -e gulpfile.babel.js -e README.md -e icon-dev.png -e "node_modules/*" -e "package*.json" -e "yarn.lock"
-npx gulp dev
+tizen build-web -e ".*" -e gulpfile.babel.js -e README.md -e icon-debug.png -e "node_modules/*" -e "package*.json" -e "yarn.lock"
+npx gulp debug
 tizen package -t wgt -o . -- .buildResult
 ```
 
