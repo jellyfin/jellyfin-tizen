@@ -68,6 +68,17 @@ JELLYFIN_WEB_DIR=../jellyfin-web/dist npm ci --no-audit
 
 If any changes are made to `jellyfin-web/dist/`, the `jellyfin-tizen/www/` directory will need to be rebuilt using the command above.
 
+### Optional startup script
+
+Set `STARTUP_SCRIPT` to a JavaScript file to run it synchronously at the top of `<head>`
+before the web app paints, for example to show a splash overlay:
+
+```sh
+STARTUP_SCRIPT=../my-splash.js npm run build
+```
+
+The file is copied to `www/scripts/startup.js`. Without the variable, the build is unchanged.
+
 ### Build WGT
 
 > Make sure you select the appropriate Certificate Profile in Tizen Certificate Manager. This determines which devices you can install the widget on.

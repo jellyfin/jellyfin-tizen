@@ -13,6 +13,11 @@ console.info('Using jellyfin-web from', WEB_DIR);
 
 const DISCARD_UNUSED_FONTS = !!process.env.DISCARD_UNUSED_FONTS;
 
+// Optional startup script (for example a splash overlay). When set, it is copied
+// to www/scripts/startup.js and loaded synchronously at the top of <head>, so it
+// runs before the web app's own loading markup is painted. Unset: no change.
+const STARTUP_SCRIPT = process.env.STARTUP_SCRIPT ? path.resolve(process.env.STARTUP_SCRIPT) : null;
+
 const paths = {
     assets: {
         src: [
@@ -61,6 +66,15 @@ function copy() {
         .pipe(gulp.dest(paths.assets.dest));
 }
 
+// Copy the optional startup script
+function copyStartup(done) {
+    if (!STARTUP_SCRIPT) return done();
+    fs.mkdirSync('www/scripts', { recursive: true });
+    fs.copyFileSync(STARTUP_SCRIPT, 'www/scripts/startup.js');
+    console.info('Copied startup script from', STARTUP_SCRIPT);
+    done();
+}
+
 // Add required tags to index.html
 function modifyIndex() {
     return gulp.src(paths.index.src)
@@ -70,6 +84,13 @@ function modifyIndex() {
             meta.setAttribute('http-equiv', 'Content-Security-Policy');
             meta.setAttribute('content', 'default-src * \'self\' \'unsafe-inline\' \'unsafe-eval\' blob: data: gap: file: filesystem: ws: wss:;');
             this.head.appendChild(meta);
+
+            // optional synchronous startup script, first in <head>
+            if (STARTUP_SCRIPT) {
+                const startup = this.createElement('script');
+                startup.setAttribute('src', 'scripts/startup.js');
+                this.head.insertBefore(startup, this.head.firstChild);
+            }
 
             // Search for injected main.bundle
             let apploader = this.querySelector('script[src^=main]');
@@ -122,13 +143,14 @@ function modifyIndex() {
 const build = gulp.series(
     clean,
     searchFonts,
-    gulp.parallel(copy, modifyIndex)
+    gulp.parallel(copy, modifyIndex, copyStartup)
 );
 
 // Export tasks so they can be run individually
 export {
     clean,
     copy,
+    copyStartup,
     modifyIndex
 };
 // Export default task
