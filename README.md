@@ -79,6 +79,18 @@ tizen package -t wgt -o . -- .buildResult
 
 > You should get `Jellyfin.wgt`.
 
+#### Dev build
+
+To tell your own build apart from the Jellyfin app from the store, give it the name `Jellyfin Dev` and a red and yellow icon. Run `npx gulp dev` between the two commands above:
+
+```sh
+tizen build-web -e ".*" -e gulpfile.babel.js -e README.md -e icon-dev.png -e "node_modules/*" -e "package*.json" -e "yarn.lock"
+npx gulp dev
+tizen package -t wgt -o . -- .buildResult
+```
+
+> You should get `Jellyfin Dev.wgt`. Put the file name in quotes when you install it.
+
 ## Deployment
 
 ### Deploy to Emulator
