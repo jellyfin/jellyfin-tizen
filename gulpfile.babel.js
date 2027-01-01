@@ -118,6 +118,22 @@ function modifyIndex() {
         .pipe(gulp.dest(paths.index.dest))
 }
 
+// Give the packaged app its own name, icon and logos, so it can be told apart from a release build
+async function debug() {
+    const config = await fs.promises.readFile('.buildResult/config.xml', 'utf8');
+
+    await fs.promises.writeFile('.buildResult/config.xml', config.replace('<name>Jellyfin</name>', '<name>Jellyfin Debug</name>'));
+    await fs.promises.copyFile('debug/icon.png', '.buildResult/icon.png');
+
+    // The web client adds a hash to the names of its logos, like banner-light.b113d4d1c6c07fcb73f0.png
+    const files = await fs.promises.readdir('.buildResult/www');
+    for (const logo of ['banner-dark', 'banner-light', 'icon-transparent']) {
+        for (const file of files.filter(name => name.startsWith(`${logo}.`))) {
+            await fs.promises.copyFile(`debug/${logo}.png`, `.buildResult/www/${file}`);
+        }
+    }
+}
+
 // Default build task
 const build = gulp.series(
     clean,
@@ -129,6 +145,7 @@ const build = gulp.series(
 export {
     clean,
     copy,
+    debug,
     modifyIndex
 };
 // Export default task
