@@ -125,11 +125,11 @@ async function debug() {
     await fs.promises.writeFile('.buildResult/config.xml', config.replace('<name>Jellyfin</name>', '<name>Jellyfin Debug</name>'));
     await fs.promises.copyFile('debug/icon.png', '.buildResult/icon.png');
 
-    // The web client adds a hash to the names of its logos
-    for (const file of await fs.promises.readdir('.buildResult/www')) {
-        const logo = file.match(/^(banner-dark|banner-light|icon-transparent)\.(?:.+\.)?png$/);
-        if (logo) {
-            await fs.promises.copyFile(`debug/${logo[1]}.png`, `.buildResult/www/${file}`);
+    // The web client adds a hash to the names of its logos, like banner-light.b113d4d1c6c07fcb73f0.png
+    const files = await fs.promises.readdir('.buildResult/www');
+    for (const logo of ['banner-dark', 'banner-light', 'icon-transparent']) {
+        for (const file of files.filter(name => name.startsWith(`${logo}.`))) {
+            await fs.promises.copyFile(`debug/${logo}.png`, `.buildResult/www/${file}`);
         }
     }
 }
